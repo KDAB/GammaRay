@@ -91,10 +91,28 @@ void AgentSession::appendOutput(const QString &channel, const QString &text)
         m_output.erase(m_output.begin(), m_output.begin() + (m_output.size() - MaxOutputLines));
 }
 
+void AgentSession::reset()
+{
+    // the client library has its singletons, the old connection has to go before a new one
+    delete m_connection;
+    m_connection = nullptr;
+    delete m_launcher;
+    m_launcher = nullptr;
+    m_state = Idle;
+    m_pid = -1;
+    m_probeAbi.clear();
+    m_serverAddress.clear();
+    m_disconnectReason.clear();
+    m_launched = false;
+    m_output.clear();
+}
+
 QJsonObject AgentSession::launch(const QJsonObject &args)
 {
-    if (m_state != Idle)
-        return AgentTools::error(QStringLiteral("a session was started already, start a new gammaray-agent for another target"));
+    if (m_state == Connected)
+        return AgentTools::error(QStringLiteral("connected to a target already, detach first or use restart"));
+    if (m_state == Disconnected)
+        reset();
 
     const auto program = args.value(QLatin1String("program")).toString();
     if (program.isEmpty())
@@ -113,6 +131,8 @@ QJsonObject AgentSession::launch(const QJsonObject &args)
         if (platform == QLatin1String("offscreen") && !env.contains(QStringLiteral("QT_QUICK_BACKEND")))
             env.insert(QStringLiteral("QT_QUICK_BACKEND"), QStringLiteral("software"));
     }
+    if (args.value(QLatin1String("check_models")).toBool())
+        env.insert(QStringLiteral("GAMMARAY_CHECK_MODELS"), QStringLiteral("1"));
     const auto extraEnv = args.value(QLatin1String("env")).toObject();
     for (auto it = extraEnv.begin(); it != extraEnv.end(); ++it)
         env.insert(it.key(), it.value().toString());
@@ -133,8 +153,10 @@ QJsonObject AgentSession::launch(const QJsonObject &args)
 
 QJsonObject AgentSession::attach(const QJsonObject &args)
 {
-    if (m_state != Idle)
-        return AgentTools::error(QStringLiteral("a session was started already, start a new gammaray-agent for another target"));
+    if (m_state == Connected)
+        return AgentTools::error(QStringLiteral("connected to a target already, detach first"));
+    if (m_state == Disconnected)
+        reset();
 
     const auto pid = args.value(QLatin1String("pid")).toInteger(-1);
     if (pid <= 0)

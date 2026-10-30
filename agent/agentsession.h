@@ -45,6 +45,8 @@ public:
     QJsonObject attach(const QJsonObject &args);
     QJsonObject detach(const QJsonObject &args);
     QJsonObject status() const;
+    /*! Forgets a finished session, so that another target can be launched. */
+    void reset();
 
     /*! The last lines the launched target wrote to stdout and stderr. */
     QStringList output() const;

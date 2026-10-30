@@ -42,13 +42,14 @@ static void usage()
 {
     std::cout << "Usage: gammaray-agent [mcp]\n"
                  "       gammaray-agent call [--session <name>] <tool> [<json arguments>]\n"
-                 "       gammaray-agent tools\n"
+                 "       gammaray-agent guide | tools\n"
                  "\n"
                  "Inspect a running Qt application for AI agents and scripts.\n"
                  "\n"
                  "  mcp     serve the tools over MCP on stdin and stdout (default)\n"
                  "  call    call one tool and print its JSON result; 'launch' and 'attach' start a\n"
                  "          background session that the following calls use, 'detach' ends it\n"
+                 "  guide   how to use the tools\n"
                  "  tools   print the tools and their arguments\n"
                  "\n"
                  "The session name defaults to $GAMMARAY_AGENT_SESSION, or 'default'.\n";
@@ -138,6 +139,10 @@ int main(int argc, char **argv)
 
     if (mode == QLatin1String("-h") || mode == QLatin1String("--help")) {
         usage();
+        return 0;
+    }
+    if (mode == QLatin1String("guide")) {
+        std::cout << qPrintable(AgentTools::guide()) << std::endl;
         return 0;
     }
     if (mode == QLatin1String("tools")) {

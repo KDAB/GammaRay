@@ -16,8 +16,6 @@ set(gammaray_agent_srcs
     agenttools.cpp
     agenttools.h
     main.cpp
-    modelfetcher.cpp
-    modelfetcher.h
 )
 
 add_executable(

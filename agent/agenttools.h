@@ -13,25 +13,15 @@
 #ifndef GAMMARAY_AGENT_AGENTTOOLS_H
 #define GAMMARAY_AGENT_AGENTTOOLS_H
 
-#include <common/objectid.h>
-
-#include <QHash>
-#include <QSet>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
-#include <QPersistentModelIndex>
-
-QT_BEGIN_NAMESPACE
-class QAbstractItemModel;
-class QModelIndex;
-QT_END_NAMESPACE
 
 namespace GammaRay {
 class AgentSession;
 
-/*! The tools offered to agents. Each takes and returns a JSON object, and only returns once the
- *  answer is complete.
+/*! The tools offered to agents. Each takes and returns a JSON object. The session tools run here,
+ *  all others are answered by the probe in one round trip (see AgentQuery).
  */
 class AgentTools : public QObject
 {
@@ -42,48 +32,20 @@ public:
 
     /*! Name, description and input schema of each tool, as MCP's tools/list wants them. */
     static QJsonArray descriptions();
+    /*! How to use the tools, for agents. */
+    static QString guide();
     static QJsonObject error(const QString &message);
 
     QJsonObject call(const QString &name, const QJsonObject &args);
 
 private:
-    struct ObjectNode
-    {
-        QString id;
-        QString type;
-        QString name;
-        QString path;
-        int depth = 0;
-        int children = 0;
-    };
-
-    QJsonObject findObjects(const QJsonObject &args);
-    QJsonObject objectTree(const QJsonObject &args);
-    QJsonObject objectInfo(const QJsonObject &args);
-    QJsonObject messages(const QJsonObject &args);
-    QJsonObject problems(const QJsonObject &args);
-    QJsonObject dumpModel(const QJsonObject &args);
+    QJsonObject askProbe(const QString &tool, const QJsonObject &args);
     QJsonObject output(const QJsonObject &args) const;
-
-    QAbstractItemModel *model(const QString &name) const;
-    QString idFor(const QModelIndex &index);
-    ObjectId objectFor(const QString &id) const;
-    /*! Loads the whole object tree and returns its nodes in tree order. */
-    QVector<ObjectNode> objectNodes(const QModelIndex &root, int maxDepth, bool *complete);
-    QModelIndex indexInTree(const QString &id);
-    bool selectObject(const QString &id, const QString &toolId, QAbstractItemModel *changedModel);
-    /*! The properties of the object @p id, as name and value strings. */
-    QJsonObject properties(const QString &id, const QStringList &names, const QString &filter, int limit,
-                           int *count, QJsonObject *types = nullptr);
+    QJsonObject restart();
 
     AgentSession *m_session;
-    QHash<quint64, QString> m_ids;
-    QHash<QString, ObjectId> m_objects;
-    QHash<QString, QPersistentModelIndex> m_treeIndexes;
-    // what the probe's tools show, selecting an object again isn't answered
-    QString m_selectedObject;
-    QString m_selectedModel;
-    QSet<QString> m_modelIds;
+    QJsonObject m_launchArgs;
+    quint64 m_lastQuery = 0;
 };
 }
 

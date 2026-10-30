@@ -97,10 +97,10 @@ void AgentServer::handleMcpMessage(const QByteArray &line)
             { QStringLiteral("protocolVersion"), params.value(QLatin1String("protocolVersion")).toString(QStringLiteral("2025-06-18")) },
             { QStringLiteral("capabilities"), QJsonObject { { QStringLiteral("tools"), QJsonObject() } } },
             { QStringLiteral("serverInfo"), QJsonObject { { QStringLiteral("name"), QStringLiteral("gammaray-agent") }, { QStringLiteral("version"), QStringLiteral(GAMMARAY_VERSION_STRING) } } },
-            { QStringLiteral("instructions"), QStringLiteral("Inspect a running Qt application: launch or attach first, then use the ids that find_objects and object_tree return.") },
+            { QStringLiteral("instructions"), AgentTools::guide() },
         });
     } else if (method == QLatin1String("ping")) {
-        respond({ });
+        respond({});
     } else if (method == QLatin1String("tools/list")) {
         respond({ { QStringLiteral("tools"), AgentTools::descriptions() } });
     } else if (method == QLatin1String("tools/call")) {
