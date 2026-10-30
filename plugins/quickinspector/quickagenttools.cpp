@@ -19,6 +19,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 
+#include <algorithm>
 #include <cmath>
 
 using namespace GammaRay;
@@ -37,27 +38,45 @@ QString layoutText(QQuickItem *item)
         if (QString::fromLatin1(child->metaObject()->className()).endsWith(QLatin1String("LayoutAttached")))
             attached = child;
     }
-    if (!attached)
-        return {};
+    const auto real = [attached](const char *name, qreal defaultValue) {
+        const auto value = attached ? attached->property(name) : QVariant();
+        return value.isValid() ? value.toReal() : defaultValue;
+    };
+    const auto infinity = std::numeric_limits<qreal>::infinity();
+
     QStringList parts;
     const auto add = [&](const char *name, const char *shortName, qreal defaultValue) {
-        const auto value = attached->property(name);
-        if (!value.isValid())
-            return;
-        const auto real = value.toReal();
-        if (real != defaultValue && !std::isinf(real) && real < 1e6)
-            parts.push_back(QStringLiteral("%1=%2").arg(QLatin1String(shortName), number(real)));
+        const auto value = real(name, defaultValue);
+        if (value != defaultValue && !std::isinf(value) && value < 1e6)
+            parts.push_back(QStringLiteral("%1=%2").arg(QLatin1String(shortName), number(value)));
     };
     add("minimumWidth", "min_w", 0);
     add("preferredWidth", "pref_w", -1);
-    add("maximumWidth", "max_w", std::numeric_limits<qreal>::infinity());
+    add("maximumWidth", "max_w", infinity);
     add("minimumHeight", "min_h", 0);
     add("preferredHeight", "pref_h", -1);
-    add("maximumHeight", "max_h", std::numeric_limits<qreal>::infinity());
-    if (attached->property("fillWidth").toBool())
+    add("maximumHeight", "max_h", infinity);
+    const bool fillWidth = attached && attached->property("fillWidth").toBool();
+    const bool fillHeight = attached && attached->property("fillHeight").toBool();
+    if (fillWidth)
         parts.push_back(QStringLiteral("fill_w"));
-    if (attached->property("fillHeight").toBool())
+    if (fillHeight)
         parts.push_back(QStringLiteral("fill_h"));
+
+    // A layout gives a child that doesn't fill exactly its preferred size along the layout's
+    // direction, its minimum doesn't matter then. Easy to miss, so say it.
+    auto layout = item->parentItem();
+    if (layout && layout->inherits("QQuickLayout") && !layout->inherits("QQuickStackLayout")) {
+        const auto fixedSize = [&](const char *preferred, qreal implicit, const char *minimum, const char *maximum) {
+            const auto preferredValue = real(preferred, -1);
+            const auto size = preferredValue >= 0 ? preferredValue : implicit;
+            return number(std::clamp(size, real(minimum, 0), std::max(real(minimum, 0), real(maximum, infinity))));
+        };
+        if (!fillWidth && !layout->inherits("QQuickColumnLayout"))
+            parts.push_back(QStringLiteral("fixed_w=%1").arg(fixedSize("preferredWidth", item->implicitWidth(), "minimumWidth", "maximumWidth")));
+        if (!fillHeight && !layout->inherits("QQuickRowLayout"))
+            parts.push_back(QStringLiteral("fixed_h=%1").arg(fixedSize("preferredHeight", item->implicitHeight(), "minimumHeight", "maximumHeight")));
+    }
     return parts.isEmpty() ? QString() : QStringLiteral(" Layout{%1}").arg(parts.join(QLatin1Char(' ')));
 }
 
@@ -179,6 +198,8 @@ QJsonObject itemTree(const QJsonObject &args)
         { QStringLiteral("outside_window"), state.outside },
         { QStringLiteral("tree"), state.text },
     };
+    if (state.text.contains(QLatin1String("fixed_")))
+        result.insert(QStringLiteral("legend"), QStringLiteral("Layout{fixed_w=N}: without fill_w the parent layout makes the item exactly its preferred width N, min_w doesn't apply; fixed_h likewise"));
     if (state.shown == 0)
         result.insert(QStringLiteral("note"), QStringLiteral("no QtQuick windows"));
     return result;
