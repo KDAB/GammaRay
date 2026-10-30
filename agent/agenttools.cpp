@@ -104,6 +104,9 @@ QString AgentTools::guide()
         "- Reproducing: invoke_method calls slots, signals and Q_INVOKABLE methods; set_property writes properties.\n"
         "- problems runs GammaRay's checks; they are broad, prefer the tools above when you know what to look at.\n"
         "\n"
+        "Every call is a round trip for you: ask several questions at once with batch, e.g. launch or restart followed by "
+        "item_tree and messages. On the command line, several calls can also go into one shell command.\n"
+        "\n"
         "Answers are trimmed: \"more\": true means there is more, raise limit or narrow the question.");
 }
 
@@ -187,7 +190,13 @@ QJsonArray AgentTools::descriptions()
         { QStringLiteral("value"), schemaProperty("string", "New value, converted to the property type; enums by name") },
     };
 
+    QJsonObject batchArgs {
+        { QStringLiteral("calls"), schemaProperty("array", "The calls, in order: [{\"tool\": \"restart\"}, {\"tool\": \"item_tree\", \"args\": {\"root\": \"toolBar\"}}]") },
+        { QStringLiteral("stop_on_error"), schemaProperty("boolean", "Stop at the first call that fails, default true") },
+    };
+
     return QJsonArray {
+        tool("batch", "Run several of these tools in one request and get all answers at once, e.g. restart after a rebuild and then the questions to check the fix.", batchArgs, { QStringLiteral("calls") }),
         tool("launch", "Start a Qt application headless with GammaRay's probe and connect to it.", launch, { QStringLiteral("program") }),
         tool("attach", "Inject GammaRay's probe into a running Qt application and connect to it.", attach, { QStringLiteral("pid") }),
         tool("restart", "Terminate the launched target and launch it again with the same arguments, e.g. after rebuilding it."),
@@ -210,6 +219,8 @@ QJsonArray AgentTools::descriptions()
 
 QJsonObject AgentTools::call(const QString &name, const QJsonObject &args)
 {
+    if (name == QLatin1String("batch"))
+        return batch(args);
     if (name == QLatin1String("launch")) {
         auto result = m_session->launch(args);
         if (!result.contains(QLatin1String("error")))
@@ -235,6 +246,26 @@ QJsonObject AgentTools::call(const QString &name, const QJsonObject &args)
         return result;
     }
     return askProbe(name, args);
+}
+
+QJsonObject AgentTools::batch(const QJsonObject &args)
+{
+    const auto calls = args.value(QLatin1String("calls")).toArray();
+    const bool stopOnError = args.value(QLatin1String("stop_on_error")).toBool(true);
+    QJsonArray results;
+    for (const auto &value : calls) {
+        const auto entry = value.toObject();
+        const auto tool = entry.value(QLatin1String("tool")).toString();
+        const auto result = tool == QLatin1String("batch") ? error(QStringLiteral("batch can't contain batch"))
+                                                            : call(tool, entry.value(QLatin1String("args")).toObject());
+        results.push_back(QJsonObject { { QStringLiteral("tool"), tool }, { QStringLiteral("result"), result } });
+        if (stopOnError && result.contains(QLatin1String("error")))
+            break;
+    }
+    QJsonObject result { { QStringLiteral("results"), results } };
+    if (results.size() < calls.size())
+        result.insert(QStringLiteral("stopped"), QStringLiteral("after an error, %1 calls not run").arg(calls.size() - results.size()));
+    return result;
 }
 
 QJsonObject AgentTools::askProbe(const QString &tool, const QJsonObject &args)

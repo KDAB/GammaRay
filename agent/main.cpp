@@ -77,7 +77,7 @@ static int call(const QString &session, const QString &tool, const QJsonObject &
     QLocalSocket socket;
     socket.connectToServer(name);
     if (!socket.waitForConnected(1000)) {
-        if (tool != QLatin1String("launch") && tool != QLatin1String("attach")) {
+        if (tool != QLatin1String("launch") && tool != QLatin1String("attach") && tool != QLatin1String("batch")) {
             std::cout << R"({"error":"no session running, call launch or attach first"})" << std::endl;
             return 1;
         }

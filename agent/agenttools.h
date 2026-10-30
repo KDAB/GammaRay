@@ -39,6 +39,7 @@ public:
     QJsonObject call(const QString &name, const QJsonObject &args);
 
 private:
+    QJsonObject batch(const QJsonObject &args);
     QJsonObject askProbe(const QString &tool, const QJsonObject &args);
     QJsonObject output(const QJsonObject &args) const;
     QJsonObject restart();
