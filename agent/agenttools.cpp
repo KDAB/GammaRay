@@ -85,7 +85,8 @@ QString AgentTools::guide()
         "gammaray-agent inspects and drives a running Qt application through GammaRay's probe.\n"
         "\n"
         "Session: launch starts the target headless with the probe (attach injects it into a running one). "
-        "After changing and rebuilding the target, call restart. detach ends it.\n"
+        "Keep the session while you work: after changing and rebuilding the target, call restart, which launches it "
+        "again with the same arguments. Only detach when you are done.\n"
         "\n"
         "Objects can be given as an id from an earlier answer (o12, valid until the target restarts), as a path "
         "(Main#window/AppToolBar#appToolBar/ToolButton#exportButton: Type#name segments along the QObject parents, "
@@ -94,7 +95,8 @@ QString AgentTools::guide()
         "\n"
         "Which tool:\n"
         "- QtQuick layout and geometry: item_tree, the visual items of a subtree with geometry, implicit size, "
-        "Layout.* values and flags like OUTSIDE WINDOW, in one call.\n"
+        "Layout.* values, what a layout's children need, and flags like OUTSIDE WINDOW, in one call. It hides the "
+        "items Qt creates inside its controls (internals=true shows them), depth counts the application's items.\n"
         "- Finding objects: find_objects; give it properties to read them for all matches at once.\n"
         "- Values and origin of one object: object_info (with properties: only those, also Layout.minimumWidth or anchors.left).\n"
         "- Why a property has its value, binding loops: bindings shows a binding and everything it reads.\n"
@@ -151,6 +153,7 @@ QJsonArray AgentTools::descriptions()
         { QStringLiteral("depth"), schemaProperty("integer", "Levels to show, default 8") },
         { QStringLiteral("limit"), schemaProperty("integer", "Maximum number of lines, default 150") },
         { QStringLiteral("show_hidden"), schemaProperty("boolean", "Also show the children of invisible items") },
+        { QStringLiteral("internals"), schemaProperty("boolean", "Also show the items Qt creates inside its controls, like backgrounds and content items") },
     };
     QJsonObject dump {
         { QStringLiteral("model"), schemaProperty("string", "Item model (see objects); omit to list all models and their proxies") },
