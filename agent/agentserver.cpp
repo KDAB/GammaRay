@@ -146,14 +146,18 @@ bool AgentServer::serveSocket(const QString &name)
             const auto request = QJsonDocument::fromJson(socket->readLine()).object();
             const auto tool = request.value(QLatin1String("tool")).toString();
             QPointer<QLocalSocket> guard(socket);
-            enqueue(tool, request.value(QLatin1String("arguments")).toObject(), [guard, tool](const QJsonObject &result) {
+            enqueue(tool, request.value(QLatin1String("arguments")).toObject(), [this, guard, tool](const QJsonObject &result) {
+                // the daemon belongs to one target, stop taking calls before answering, so that
+                // a launch right after this starts a new daemon instead of reaching this one
+                const bool last = tool == QLatin1String("detach") || tool == QLatin1String("shutdown");
+                if (last)
+                    m_server->close();
                 if (guard) {
                     guard->write(toLine(result));
                     guard->flush();
                     guard->disconnectFromServer();
                 }
-                // the daemon belongs to one target
-                if (tool == QLatin1String("detach") || tool == QLatin1String("shutdown"))
+                if (last)
                     QTimer::singleShot(100, qApp, &QCoreApplication::quit);
             });
         });
