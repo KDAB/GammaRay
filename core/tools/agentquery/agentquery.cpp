@@ -30,6 +30,7 @@ namespace {
 struct AgentQueryState
 {
     QHash<QString, AgentQuery::Handler> handlers;
+    QVector<std::function<bool(QObject *)>> internalChecks;
     QHash<const QObject *, QString> ids;
     QHash<QString, QPointer<QObject>> objects;
     int lastId = 0;
@@ -141,6 +142,17 @@ void AgentQuery::registerSyncHandler(const QString &tool, const std::function<QJ
         }
         reply(result);
     });
+}
+
+void AgentQuery::registerInternalObjectCheck(const std::function<bool(QObject *)> &check)
+{
+    s_state()->internalChecks.push_back(check);
+}
+
+bool AgentQuery::isInternal(QObject *object)
+{
+    const auto &checks = s_state()->internalChecks;
+    return std::any_of(checks.begin(), checks.end(), [object](const auto &check) { return check(object); });
 }
 
 QJsonObject AgentQuery::error(const QString &message)
@@ -257,6 +269,13 @@ QObject *AgentQuery::resolve(const QJsonValue &locator, QString *error)
         matches = matchSegment(allObjects(), text);
     }
 
+    // Qt names some of its own objects after their owner, e.g. the content item of a control
+    if (matches.size() > 1) {
+        QVector<QObject *> application;
+        std::copy_if(matches.begin(), matches.end(), std::back_inserter(application), [](QObject *object) { return !isInternal(object); });
+        if (application.size() == 1)
+            return application.first();
+    }
     if (matches.size() == 1)
         return matches.first();
     if (matches.isEmpty()) {

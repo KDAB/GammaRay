@@ -54,6 +54,12 @@ public:
 
     static QJsonObject error(const QString &message);
 
+    /*! Lets plugins tell objects Qt creates for itself, e.g. the content item of a control, from the
+     *  application's. When a name matches both, resolve() picks the application's object.
+     */
+    static void registerInternalObjectCheck(const std::function<bool(QObject *)> &check);
+    static bool isInternal(QObject *object);
+
     // the helpers below need the probe's object lock
 
     /*! The object @p locator refers to, or nullptr with an explanation in @p error. */

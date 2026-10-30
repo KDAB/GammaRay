@@ -344,4 +344,8 @@ QJsonObject itemTree(const QJsonObject &args)
 void QuickAgentTools::registerTools()
 {
     AgentQuery::registerSyncHandler(QStringLiteral("item_tree"), itemTree);
+    AgentQuery::registerInternalObjectCheck([](QObject *object) {
+        auto item = qobject_cast<QQuickItem *>(object);
+        return item && isQtInternal(item);
+    });
 }
