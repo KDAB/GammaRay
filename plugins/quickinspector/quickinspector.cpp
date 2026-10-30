@@ -12,6 +12,7 @@
 */
 
 #include "quickinspector.h"
+#include "quickagenttools.h"
 
 #include "quickanchorspropertyadaptor.h"
 #include "quickitemmodel.h"
@@ -396,6 +397,8 @@ QuickInspector::QuickInspector(Probe *probe, QObject *parent)
                                              "QtQuick Item check",
                                              "Warns about items that are visible but out of view.",
                                              &QuickInspector::scanForProblems);
+
+    QuickAgentTools::registerTools();
 
     // needs to be last, extensions require some of the above to be set up correctly
     registerPCExtensions();

@@ -30,6 +30,8 @@ target_compile_features(gammaray_quickinspector_shared PUBLIC ${GAMMARAY_REQUIRE
 
 if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
     set(gammaray_quickinspector_srcs
+        quickagenttools.cpp
+        quickagenttools.h
         quickanchorspropertyadaptor.cpp
         quickanchorspropertyadaptor.h
         quickinspector.cpp

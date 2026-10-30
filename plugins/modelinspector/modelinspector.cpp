@@ -12,6 +12,9 @@
 */
 
 #include "modelinspector.h"
+#ifdef HAVE_MODEL_TESTER
+#include "modelagenttools.h"
+#endif
 
 #include "modelmodel.h"
 #include "modelcellmodel.h"
@@ -67,6 +70,10 @@ ModelInspector::ModelInspector(Probe *probe, QObject *parent)
 
     if (m_probe->needsObjectDiscovery())
         connect(m_probe, &Probe::objectCreated, this, &ModelInspector::objectCreated);
+
+#ifdef HAVE_MODEL_TESTER
+    ModelAgentTools::registerTools(probe);
+#endif
 }
 
 void ModelInspector::modelSelected(const QItemSelection &selected)

@@ -34,6 +34,12 @@ if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
     set_target_properties(gammaray_modelinspector PROPERTIES DISABLE_PRECOMPILE_HEADERS ON)
 
     target_link_libraries(gammaray_modelinspector gammaray_core gammaray_kitemmodels)
+    # check_model of gammaray-agent runs QAbstractItemModelTester in the target
+    if(TARGET Qt::Test)
+        target_sources(gammaray_modelinspector PRIVATE modelagenttools.cpp modelagenttools.h)
+        target_link_libraries(gammaray_modelinspector Qt::Test)
+        target_compile_definitions(gammaray_modelinspector PRIVATE HAVE_MODEL_TESTER)
+    endif()
 endif()
 
 # ui part
