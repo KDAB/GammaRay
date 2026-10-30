@@ -135,6 +135,10 @@ set(gammaray_srcs
     toolpluginerrormodel.h
     toolpluginmodel.cpp
     toolpluginmodel.h
+    tools/agentquery/agentquery.cpp
+    tools/agentquery/agentquery.h
+    tools/agentquery/agentquerytools.cpp
+    tools/agentquery/agentquerytools.h
     tools/messagehandler/messagehandler.cpp
     tools/messagehandler/messagehandler.h
     tools/messagehandler/messagemodel.cpp

@@ -20,6 +20,7 @@
 #include "proxytoolfactory.h"
 #include "toolfactory.h"
 
+#include "tools/agentquery/agentquery.h"
 #include "tools/metatypebrowser/metatypebrowser.h"
 #include "tools/objectinspector/objectinspector.h"
 #include "tools/problemreporter/problemreporter.h"
@@ -47,6 +48,7 @@ ToolManager::ToolManager(QObject *parent)
     addToolFactory(new MetaTypeBrowserFactory(this));
     addToolFactory(new MessageHandlerFactory(this));
     addToolFactory(new ProblemReporterFactory(this));
+    addToolFactory(new AgentQueryFactory(this));
 
     Q_FOREACH (ToolFactory *factory, m_toolPluginManager->plugins())
         addToolFactory(factory);

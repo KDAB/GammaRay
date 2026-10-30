@@ -20,6 +20,7 @@
 #include <core/problemcollector.h>
 #include <core/remote/serverproxymodel.h>
 #include <core/stacktracemodel.h>
+#include <core/tools/agentquery/agentquery.h>
 
 #include "common/objectbroker.h"
 #include "common/endpoint.h"
@@ -27,6 +28,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QItemSelectionModel>
+#include <QJsonArray>
 #include <QMutex>
 #include <QRegularExpression>
 #include <QSortFilterProxyModel>
@@ -46,6 +48,67 @@ static bool s_handlerDisabled = false;
 Q_GLOBAL_STATIC(QVector<GammaRay::DebugMessage>, s_earlyMessages)
 static const int MaxEarlyMessages = 1000;
 Q_GLOBAL_STATIC(QRecursiveMutex, s_mutex)
+
+// orders the message types by severity, QtInfoMsg's value doesn't
+static int severity(QtMsgType type)
+{
+    switch (type) {
+    case QtDebugMsg:
+        return 0;
+    case QtInfoMsg:
+        return 1;
+    case QtWarningMsg:
+        return 2;
+    case QtCriticalMsg:
+        return 3;
+    case QtFatalMsg:
+        return 4;
+    }
+    return 0;
+}
+
+static QJsonObject agentMessages(const MessageModel *model, const QJsonObject &args)
+{
+    static const QStringList types = { QStringLiteral("debug"), QStringLiteral("info"), QStringLiteral("warning"),
+                                       QStringLiteral("critical"), QStringLiteral("fatal") };
+    const int minSeverity = std::max<int>(0, types.indexOf(args.value(QLatin1String("min_type")).toString()));
+    const auto contains = args.value(QLatin1String("contains")).toString();
+    const int limit = args.value(QLatin1String("limit")).toInt(30);
+
+    // repeated messages, e.g. from a binding of a delegate, are counted instead of listed
+    QStringList lines;
+    QString last;
+    int repeats = 0;
+    const auto flush = [&] {
+        if (repeats > 0)
+            lines.last() += QStringLiteral(" (%1 times)").arg(repeats + 1);
+        repeats = 0;
+    };
+    for (const auto &message : model->messages()) {
+        if (severity(message.type) < minSeverity)
+            continue;
+        if (!contains.isEmpty() && !message.message.contains(contains, Qt::CaseInsensitive))
+            continue;
+        QString line = types.value(severity(message.type)) + QLatin1Char(' ') + message.message;
+        if (!message.file.isEmpty())
+            line += QStringLiteral(" (at %1:%2)").arg(message.file).arg(message.line);
+        if (!message.category.isEmpty() && message.category != QLatin1String("default"))
+            line += QStringLiteral(" [%1]").arg(message.category);
+        if (line == last) {
+            ++repeats;
+            continue;
+        }
+        flush();
+        lines.push_back(line);
+        last = line;
+    }
+    flush();
+    return {
+        { QStringLiteral("count"), lines.size() },
+        { QStringLiteral("more"), lines.size() > limit },
+        { QStringLiteral("messages"), QJsonArray::fromStringList(lines.mid(std::max<qsizetype>(0, lines.size() - limit))) },
+    };
+}
 
 static void handleMessage(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
@@ -179,6 +242,10 @@ MessageHandler::MessageHandler(Probe *probe, QObject *parent)
 
     auto catModel = new LoggingCategoryModel(this);
     probe->registerModel(QStringLiteral("com.kdab.GammaRay.LoggingCategoryModel"), catModel);
+
+    AgentQuery::registerSyncHandler(QStringLiteral("messages"), [model = m_messageModel](const QJsonObject &args) {
+        return agentMessages(model, args);
+    });
 }
 
 MessageHandler::~MessageHandler()

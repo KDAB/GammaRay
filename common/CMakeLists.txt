@@ -127,6 +127,8 @@ set(gammaray_common_internal_srcs
     streamoperators.h
     toolmanagerinterface.cpp
     toolmanagerinterface.h
+    tools/agentquery/agentqueryinterface.cpp
+    tools/agentquery/agentqueryinterface.h
     tools/messagehandler/messagehandlerinterface.cpp
     tools/messagehandler/messagehandlerinterface.h
     tools/metatypebrowser/metatypebrowserinterface.cpp
