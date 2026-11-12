@@ -66,6 +66,30 @@ Haiku runs also had one or two commands blocked and re-issued (T2 and T4, both a
 6. item_tree flags cards past the right edge of a 900 px window as OUTSIDE WINDOW in T4, noise for
    that task. Check whether they are really outside or inside a scrollable parent.
 
+## Open
+
+From this round:
+
+1. Reject unknown arguments and name the right one (item 1 above).
+2. item_tree on an app without QtQuick: an answer, not an error that stops the batch (item 2).
+3. Ambiguous names: list the matches with paths, or answer for the first (item 3).
+4. bindings: print the cycle of a loop in order with file:line, never trim it (item 4).
+5. item_tree: say "keeps preferred width, set Layout.fillWidth to let it shrink" at the item
+   (item 5).
+6. item_tree: check the OUTSIDE WINDOW flags of the cards in T4 (item 6).
+7. Rerun T4 Sonnet with gammaray-agent, the run of this round isn't valid.
+
+Still open from round 2:
+
+8. find_objects should hide Qt-internal items by default, like item_tree.
+9. check_model after the fact can't see signals sent before; say so first when the target wasn't
+   launched with check_models.
+10. A run through real MCP, started by hand (nested `claude -p` is blocked inside a session), see
+    build-claude/eval/mcp-gammaray.json and prompt-t1-mcp.txt.
+
+Done since round 2: bindings finds what bindings read from bindable properties (`parent.width`),
+and lists each dependency once.
+
 ## Material
 
 Prompts: those of round 2 with the run directory, the session name and the model changed. The
