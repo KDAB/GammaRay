@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+
+#
+# This file is part of GammaRay, the Qt application inspection and manipulation tool.
+#
+# SPDX-FileCopyrightText: 2026 Klarälvdalens Datakonsult AB, a KDAB Group company <info@kdab.com>
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Contact KDAB at <info@kdab.com> for commercial licensing options.
+#
+
+"""Compares the line coverage of two coverage.lcov files written by tests/coverage.sh.
+
+Prints a Markdown summary, for the GitHub step summary or a PR comment, and optionally
+writes the complete comparison as an HTML page.
+"""
+
+import argparse
+import html
+import os
+
+
+def readLcov(path):
+    """Returns {source file relative to the source dir: (lines, covered lines)}."""
+    files = {}
+    source = None
+    found = hit = 0
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            key, _, value = line.strip().partition(':')
+            if key == 'SF':
+                source = value
+            elif key == 'LF':
+                found = int(value)
+            elif key == 'LH':
+                hit = int(value)
+            elif key == 'end_of_record':
+                files[source] = (found, hit)
+    root = os.path.commonpath(list(files)) if files else ''
+    return {os.path.relpath(source, root): counts for source, counts in files.items()}
+
+
+def percent(lines, covered):
+    """Returns the covered lines as a percentage of lines."""
+    return f'{100 * covered / lines:.2f}%' if lines else '-'
+
+
+def signed(value, suffix=''):
+    """Returns value with its sign, if not zero."""
+    return f'{value:+}{suffix}' if value else f'0{suffix}'
+
+
+def compare(base, head):
+    """Returns the rows of the files whose coverage changed, biggest gain first."""
+    rows = []
+    for source in base.keys() | head.keys():
+        baseLines, baseCovered = base.get(source, (0, 0))
+        headLines, headCovered = head.get(source, (0, 0))
+        delta = headCovered - baseCovered
+        if not baseLines and not headLines:
+            continue
+        if not delta and source in base and source in head:
+            continue
+        if source not in head:
+            status = 'removed'
+        elif source not in base:
+            status = 'new'
+        else:
+            status = ''
+        rows.append((source, percent(baseLines, baseCovered),
+                     percent(headLines, headCovered), delta, status))
+    rows.sort(key=lambda row: (-row[3], row[0]))
+    return rows
+
+
+def totals(files):
+    """Returns the lines and covered lines of all files."""
+    return sum(lines for lines, _ in files.values()), sum(covered for _, covered in files.values())
+
+
+def percentChange(base, head):
+    """Returns the change of the line coverage, in percentage points."""
+    baseLines, baseCovered = totals(base)
+    headLines, headCovered = totals(head)
+    return (100 * headCovered / headLines if headLines else 0) - (100 * baseCovered / baseLines if baseLines else 0)
+
+
+def oneLine(base, head):
+    """Returns the change of the totals as one line of text."""
+    baseLines, baseCovered = totals(base)
+    headLines, headCovered = totals(head)
+    return (f'Line coverage {percent(baseLines, baseCovered)} on master, {percent(headLines, headCovered)} here: '
+            f'{percentChange(base, head):+.2f}%, {signed(headCovered - baseCovered)} covered lines')
+
+
+def markdown(base, head, rows, threshold, maxRows):
+    """Returns the totals and the files that changed by at least threshold covered lines."""
+    baseLines, baseCovered = totals(base)
+    headLines, headCovered = totals(head)
+    change = percentChange(base, head)
+    out = [
+        '| | master | this PR | change |',
+        '|---|---|---|---|',
+        f'| Line coverage | {percent(baseLines, baseCovered)} | {percent(headLines, headCovered)} '
+        f'| {change:+.2f}% |',
+        f'| Covered lines | {baseCovered} / {baseLines} | {headCovered} / {headLines} '
+        f'| {signed(headCovered - baseCovered)} |',
+        '',
+    ]
+    shown = [row for row in rows if row[4] or abs(row[3]) >= threshold]
+    if shown:
+        out += ['| File | master | this PR | covered lines |', '|---|---|---|---|']
+        for source, before, after, delta, status in shown[:maxRows]:
+            out.append(f'| `{source}` | {before} | {after} | {" ".join(filter(None, [signed(delta), status]))} |')
+        out.append('')
+    if len(shown) > maxRows:
+        out.append(f'{len(shown) - maxRows} more files changed, see the full comparison.')
+    elif len(rows) > len(shown):
+        out.append(f'{len(rows) - len(shown)} files changed by less than {threshold} covered lines, '
+                   'see the full comparison.')
+    elif not rows:
+        out.append('No file changed its coverage.')
+    return '\n'.join(out).rstrip() + '\n'
+
+
+def htmlPage(base, head, rows):
+    """Returns the totals and every changed file as an HTML page."""
+    baseLines, baseCovered = totals(base)
+    headLines, headCovered = totals(head)
+    cells = ''.join(
+        f'<tr><td>{html.escape(source)}</td><td>{before}</td><td>{after}</td>'
+        f'<td>{" ".join(filter(None, [signed(delta), status]))}</td></tr>\n'
+        for source, before, after, delta, status in rows)
+    return f'''<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Coverage compared to master</title>
+<style>body {{ font-family: sans-serif; }} td, th {{ padding: 2px 12px; text-align: right; }}
+td:first-child, th:first-child {{ text-align: left; font-family: monospace; }}</style></head>
+<body><h2>Coverage compared to master</h2>
+<p>Line coverage: {percent(baseLines, baseCovered)} on master, {percent(headLines, headCovered)} here
+({signed(headCovered - baseCovered)} covered lines). <a href="index.html">Full report</a></p>
+<table><tr><th>File</th><th>master</th><th>this PR</th><th>covered lines</th></tr>
+{cells}</table></body></html>
+'''
+
+
+def main():
+    """Compares the files given on the command line."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('base', help='coverage.lcov of master')
+    parser.add_argument('head', help='coverage.lcov to compare with it')
+    parser.add_argument('--html', help='also write the comparison of every changed file to this file')
+    parser.add_argument('--threshold', type=int, default=1,
+                        help='leave out of the Markdown the files whose covered lines changed by less than this')
+    parser.add_argument('--max-rows', type=int, default=30, help='at most this many files in the Markdown')
+    parser.add_argument('--oneline', action='store_true', help='print only the change of the totals, as plain text')
+    args = parser.parse_args()
+
+    base = readLcov(args.base)
+    head = readLcov(args.head)
+    if args.oneline:
+        print(oneLine(base, head))
+        return
+    rows = compare(base, head)
+    print(markdown(base, head, rows, args.threshold, args.max_rows), end='')
+    if args.html:
+        with open(args.html, 'w', encoding='utf-8') as f:
+            f.write(htmlPage(base, head, rows))
+
+
+if __name__ == '__main__':
+    main()

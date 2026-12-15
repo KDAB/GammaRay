@@ -13,6 +13,10 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -64,6 +68,32 @@ jobs:
           head -n 1 ./build-dev-cov/coverage/summary.txt >> $GITHUB_STEP_SUMMARY
           tail -n 1 ./build-dev-cov/coverage/summary.txt >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: Compare with master
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/coverage/pr-${{ github.event.pull_request.number }}/
+        # event=push, as a fork's PR from its own master branch has master as head branch too
+        run: |
+          run_id=$(gh api "repos/${{ github.repository }}/actions/workflows/coverage.yml/runs?branch=master&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          gh run download "$run_id" --name coverage-report --dir ./master-coverage
+          master=./master-coverage/coverage.lcov
+          pr=./build-dev-cov/coverage/coverage.lcov
+          echo "::notice title=Coverage compared to master::$(./tests/coverage-diff.py $master $pr --oneline)"
+          {
+            echo '### Coverage compared to master'
+            echo
+            ./tests/coverage-diff.py $master $pr --threshold 4 --html ./build-dev-cov/coverage/html/diff.html
+            echo
+            if [ "$PUBLISHED" = true ]; then
+              echo "[Full comparison](${REPORT_URL}diff.html) and [coverage report](${REPORT_URL}), once the docs site is redeployed"
+            else
+              echo 'The full comparison is diff.html in the coverage-report artifact.'
+            fi
+          } >> $GITHUB_STEP_SUMMARY
 
       - name: Upload coverage report
         if: always()
