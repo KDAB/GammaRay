@@ -491,6 +491,9 @@ if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
     gammaray_add_probe_test(timertoptest timertoptest.cpp $<TARGET_OBJECTS:modeltestobj>)
     target_link_libraries(timertoptest gammaray_core Qt::Gui)
 
+    gammaray_add_probe_test(textdocumentinspectortest textdocumentinspectortest.cpp)
+    target_link_libraries(textdocumentinspectortest gammaray_core Qt::Gui)
+
     if(TARGET Qt::Widgets)
         gammaray_add_probe_test(widgettest widgettest.cpp $<TARGET_OBJECTS:modeltestobj>)
         target_link_libraries(widgettest gammaray_core Qt::Widgets Qt::WidgetsPrivate)
