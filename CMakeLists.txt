@@ -76,6 +76,10 @@
 #  Enables -Werror
 #  Default = false
 #
+# -DGAMMARAY_CODE_COVERAGE=[true|false]
+#  Instrument for LLVM source-based code coverage. Requires Clang, see tests/coverage.sh
+#  Default = false
+#
 
 cmake_minimum_required(VERSION 3.16.0)
 
@@ -277,6 +281,18 @@ gammaray_option(GAMMARAY_ENFORCE_QT_ASSERTS "Force QT_ASSERT in all builds." OFF
 gammaray_option(GAMMARAY_DISABLE_FEEDBACK "Disable user feedback support." ${GAMMARAY_DISABLE_FEEDBACK_DEFAULT})
 
 gammaray_option(WARNINGS_ARE_ERRORS "Enables -Werror" OFF)
+
+gammaray_option(
+    GAMMARAY_CODE_COVERAGE "Instrument for LLVM source-based code coverage. Requires Clang, see tests/coverage.sh" OFF
+)
+# Before the PCH target, which needs the same flags as its users
+if(GAMMARAY_CODE_COVERAGE)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "GAMMARAY_CODE_COVERAGE requires Clang for both C and C++")
+    endif()
+    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+    add_link_options(-fprofile-instr-generate)
+endif()
 
 #
 # Static probe setup

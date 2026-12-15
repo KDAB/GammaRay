@@ -77,6 +77,20 @@
             }
         },
         {
+            "name": "dev-cov",
+            "displayName": "dev-cov",
+            "description": "Clang build with code coverage, see tests/coverage.sh",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "GAMMARAY_CODE_COVERAGE": "ON",
+                "GAMMARAY_USE_PCH": "ON",
+                "GAMMARAY_BUILD_DOCS": "OFF"
+            }
+        },
+        {
             "name": "clazy",
             "displayName": "clazy",
             "inherits": "base",
