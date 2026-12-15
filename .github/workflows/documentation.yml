@@ -61,8 +61,9 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+        # event=push, as a fork's PR from its own master branch has master as head branch too
         run: |
-          run_id=$(gh run list --workflow coverage.yml --branch master --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          run_id=$(gh api "repos/${{ github.repository }}/actions/workflows/coverage.yml/runs?branch=master&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
           gh run download "$run_id" --name coverage-report --dir coverage-report
           mkdir -p build/docs/api/html/coverage
           cp -r coverage-report/html/. build/docs/api/html/coverage/
