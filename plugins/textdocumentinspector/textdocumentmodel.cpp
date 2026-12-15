@@ -135,14 +135,14 @@ void TextDocumentModel::fillBlock(const QTextBlock &block, QStandardItem *parent
         appendRow(parent, item, it.fragment().charFormat(), b);
         if (!block.layout())
             continue;
+        const auto fragmentStart = it.fragment().position() - block.position();
         foreach (const auto &range, block.layout()->formats()) {
-            const auto start = std::max(range.start, it.fragment().position() - block.position());
-            const auto end = std::min(range.start + range.length,
-                                      it.fragment().position() + it.fragment().length()
-                                          - block.position());
+            const auto start = std::max(range.start, fragmentStart);
+            const auto end = std::min(range.start + range.length, fragmentStart + it.fragment().length());
             if (start >= end)
                 continue;
-            auto child = new QStandardItem(tr("Layout Range: %1").arg(it.fragment().text().mid(start, end - start)));
+            auto child = new QStandardItem(
+                tr("Layout Range: %1").arg(it.fragment().text().mid(start - fragmentStart, end - start)));
             appendRow(item, child, range.format, QRectF());
         }
     }
