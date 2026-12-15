@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 Klarälvdalens Datakonsult AB, a KDAB Group company <info@kdab.com>
+#
+# SPDX-License-Identifier: MIT
+
+name: Code coverage
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          aqtversion: null # use whatever the default is
+          modules: qtshadertools qtscxml
+          version: "6.10.1" # bump to latest Qt freely
+          cache: true
+
+      - name: Checkout sources
+        uses: actions/checkout@v7
+
+      - name: Install Dependencies
+        run: |
+          sudo apt update -qq
+          sudo apt install -y clang llvm gdb
+
+      - name: Install ninja-build tool (must be after Qt due PATH changes)
+        uses: turtlesec-no/get-ninja@main
+
+      - name: Set up the test environment
+        run: |
+          # allow gdb to attach
+          echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
+          echo "QT_QPA_PLATFORM=offscreen" >> $GITHUB_ENV
+          echo "QT_QUICK_BACKEND=software" >> $GITHUB_ENV
+
+      - name: Configure project
+        run: cmake --preset dev-cov
+
+      - name: Build Project
+        run: cmake --build ./build-dev-cov
+
+      # Test failures are reported by the other workflows, here we just want the report
+      - name: Run tests and generate coverage
+        continue-on-error: true
+        run: >
+          ./tests/coverage.sh ./build-dev-cov
+          --exclude-regex "quickmaterialtest|quickinspectortest|quickinspectortest2"
+
+      - name: Summary
+        if: always()
+        run: |
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          head -n 1 ./build-dev-cov/coverage/summary.txt >> $GITHUB_STEP_SUMMARY
+          tail -n 1 ./build-dev-cov/coverage/summary.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: |
+            ./build-dev-cov/coverage/html
+            ./build-dev-cov/coverage/summary.txt
+            ./build-dev-cov/coverage/coverage.lcov
