@@ -8,11 +8,17 @@ on:
   push:
     branches:
       - master
+  # Redeploy when new coverage is available, so /coverage/ stays current
+  workflow_run:
+    workflows: ["Code coverage"]
+    types: [completed]
+    branches: [master]
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -24,6 +30,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
@@ -48,6 +55,17 @@ jobs:
 
       - name: Create docs
         run: cmake --build ./build --target gammaray-api.qch
+
+      # Pages is one site per repo, so the coverage report is published as a subpath of the docs
+      - name: Add coverage report
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --workflow coverage.yml --branch master --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$run_id" --name coverage-report --dir coverage-report
+          mkdir -p build/docs/api/html/coverage
+          cp -r coverage-report/html/. build/docs/api/html/coverage/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
