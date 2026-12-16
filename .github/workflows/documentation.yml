@@ -49,6 +49,8 @@ jobs:
           aqtversion: null # use whatever the default is
           version: "6.5.*"
           cache: true
+          # Without modules, the default key prefix-matches the qtbase-only cache of build-qtwidgets.yml
+          cache-key-prefix: install-qt-action-docs
 
       - name: Checkout sources
         uses: actions/checkout@v7
