@@ -74,11 +74,20 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           PUBLISHED: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
           REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/coverage/pr-${{ github.event.pull_request.number }}/
-        # event=push, as a fork's PR from its own master branch has master as head branch too
         run: |
-          run_id=$(gh api "repos/${{ github.repository }}/actions/workflows/coverage.yml/runs?branch=master&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          # event=push, as a fork's PR from its own master branch has master as head branch too
+          runs="repos/$REPO/actions/workflows/coverage.yml/runs?branch=master&event=push&status=success&per_page=1"
+          first_run='.workflow_runs[0] // empty | "\(.id) \(.head_sha)"'
+          # The PR is checked out merged into master: compare with that master commit, or the newest one with a report
+          base_sha=$(gh api "repos/$REPO/commits/$GITHUB_SHA" --jq '.parents[0].sha')
+          master_run=$(gh api "$runs&head_sha=$base_sha" --jq "$first_run")
+          [ -n "$master_run" ] || master_run=$(gh api "$runs" --jq "$first_run")
+          read -r run_id master_sha <<< "$master_run"
+          # An empty run id would download the newest coverage-report of any run, a fork's included
+          [ -n "$run_id" ] || { echo "No coverage report of master"; exit 1; }
           gh run download "$run_id" --name coverage-report --dir ./master-coverage
           master=./master-coverage/coverage.lcov
           pr=./build-dev-cov/coverage/coverage.lcov
@@ -86,6 +95,10 @@ jobs:
           {
             echo '### Coverage compared to master'
             echo
+            if [ "$master_sha" != "$base_sha" ]; then
+              echo "The base of this PR, $base_sha, has no coverage report yet: compared with master at $master_sha."
+              echo
+            fi
             ./tests/coverage-diff.py $master $pr --threshold 4 --html ./build-dev-cov/coverage/html/diff.html
             echo
             if [ "$PUBLISHED" = true ]; then
