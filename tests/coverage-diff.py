@@ -55,7 +55,7 @@ def signed(value, suffix=''):
 
 
 def compare(base, head):
-    """Returns the rows of the files whose coverage changed, biggest gain first."""
+    """Returns the rows of the files whose coverage changed, biggest change first."""
     rows = []
     for source in base.keys() | head.keys():
         baseLines, baseCovered = base.get(source, (0, 0))
@@ -73,7 +73,7 @@ def compare(base, head):
             status = ''
         rows.append((source, percent(baseLines, baseCovered),
                      percent(headLines, headCovered), delta, status))
-    rows.sort(key=lambda row: (-row[3], row[0]))
+    rows.sort(key=lambda row: (-abs(row[3]), row[0]))
     return rows
 
 
