@@ -34,7 +34,7 @@ class Row(NamedTuple):
 
 
 def readLcov(path):
-    """Returns {source file relative to the source dir: (lines, covered lines)}."""
+    """Returns {source file: (lines, covered lines)}."""
     files = {}
     source = None
     found = hit = 0
@@ -51,8 +51,26 @@ def readLcov(path):
                 files[source] = (found, hit)
     if not files:
         sys.exit(f'{path}: no coverage records')
-    root = os.path.commonpath(list(files))
+    return files
+
+
+def relativeTo(files, root):
+    """Returns files keyed by their path relative to root."""
     return {os.path.relpath(source, root): counts for source, counts in files.items()}
+
+
+def relativeSources(base, head):
+    """Returns base and head keyed by their paths relative to the directory common to both.
+
+    Reports from different checkouts, like a local one and one from CI, are made relative to
+    their own common directory instead.
+    """
+    baseRoot = os.path.commonpath(list(base))
+    headRoot = os.path.commonpath(list(head))
+    root = os.path.commonpath([baseRoot, headRoot])
+    if root not in (baseRoot, headRoot):
+        return relativeTo(base, baseRoot), relativeTo(head, headRoot)
+    return relativeTo(base, root), relativeTo(head, root)
 
 
 def percent(lines, covered):
@@ -171,8 +189,7 @@ def main():
     parser.add_argument('--oneline', action='store_true', help='print only the change of the totals, as plain text')
     args = parser.parse_args()
 
-    base = readLcov(args.base)
-    head = readLcov(args.head)
+    base, head = relativeSources(readLcov(args.base), readLcov(args.head))
     if args.oneline:
         print(oneLine(base, head))
         return
