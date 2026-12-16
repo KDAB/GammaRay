@@ -91,7 +91,8 @@ jobs:
           gh run download "$run_id" --name coverage-report --dir ./master-coverage
           master=./master-coverage/coverage.lcov
           pr=./build-dev-cov/coverage/coverage.lcov
-          echo "::notice title=Coverage compared to master::$(./tests/coverage-diff.py $master $pr --oneline)"
+          notice=$(./tests/coverage-diff.py $master $pr --oneline)
+          echo "::notice title=Coverage compared to master::$notice"
           {
             echo '### Coverage compared to master'
             echo

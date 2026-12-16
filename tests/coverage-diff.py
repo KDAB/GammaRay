@@ -19,6 +19,7 @@ writes the complete comparison as an HTML page.
 import argparse
 import html
 import os
+import sys
 
 
 def readLcov(path):
@@ -37,7 +38,9 @@ def readLcov(path):
                 hit = int(value)
             elif key == 'end_of_record':
                 files[source] = (found, hit)
-    root = os.path.commonpath(list(files)) if files else ''
+    if not files:
+        sys.exit(f'{path}: no coverage records')
+    root = os.path.commonpath(list(files))
     return {os.path.relpath(source, root): counts for source, counts in files.items()}
 
 
