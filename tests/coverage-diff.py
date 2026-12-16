@@ -12,14 +12,25 @@
 
 """Compares the line coverage of two coverage.lcov files written by tests/coverage.sh.
 
-Prints a Markdown summary, for the GitHub step summary or a PR comment, and optionally
-writes the complete comparison as an HTML page.
+Prints a Markdown summary, for the GitHub step summary, and optionally writes the complete
+comparison as an HTML page.
 """
 
 import argparse
 import html
 import os
 import sys
+from typing import NamedTuple
+
+
+class Row(NamedTuple):
+    """A file whose coverage changed."""
+    source: str
+    before: str
+    after: str
+    delta: int
+    status: str
+    codeChanged: bool
 
 
 def readLcov(path):
@@ -60,10 +71,9 @@ def compare(base, head):
     for source in base.keys() | head.keys():
         baseLines, baseCovered = base.get(source, (0, 0))
         headLines, headCovered = head.get(source, (0, 0))
-        delta = headCovered - baseCovered
         if not baseLines and not headLines:
             continue
-        if not delta and source in base and source in head:
+        if source in base and source in head and base[source] == head[source]:
             continue
         if source not in head:
             status = 'removed'
@@ -71,9 +81,9 @@ def compare(base, head):
             status = 'new'
         else:
             status = ''
-        rows.append((source, percent(baseLines, baseCovered),
-                     percent(headLines, headCovered), delta, status))
-    rows.sort(key=lambda row: (-abs(row[3]), row[0]))
+        rows.append(Row(source, percent(baseLines, baseCovered), percent(headLines, headCovered),
+                        headCovered - baseCovered, status, baseLines != headLines))
+    rows.sort(key=lambda row: (-abs(row.delta), row.source))
     return rows
 
 
@@ -98,7 +108,7 @@ def oneLine(base, head):
 
 
 def markdown(base, head, rows, threshold, maxRows):
-    """Returns the totals and the files that changed by at least threshold covered lines."""
+    """Returns the totals and the files whose code changed or that changed by at least threshold covered lines."""
     baseLines, baseCovered = totals(base)
     headLines, headCovered = totals(head)
     change = percentChange(base, head)
@@ -111,11 +121,12 @@ def markdown(base, head, rows, threshold, maxRows):
         f'| {signed(headCovered - baseCovered)} |',
         '',
     ]
-    shown = [row for row in rows if row[4] or abs(row[3]) >= threshold]
+    shown = [row for row in rows if row.status or row.codeChanged or abs(row.delta) >= threshold]
     if shown:
         out += ['| File | master | this PR | covered lines |', '|---|---|---|---|']
-        for source, before, after, delta, status in shown[:maxRows]:
-            out.append(f'| `{source}` | {before} | {after} | {" ".join(filter(None, [signed(delta), status]))} |')
+        for row in shown[:maxRows]:
+            out.append(f'| `{row.source}` | {row.before} | {row.after} '
+                       f'| {" ".join(filter(None, [signed(row.delta), row.status]))} |')
         out.append('')
     if len(shown) > maxRows:
         out.append(f'{len(shown) - maxRows} more files changed, see the full comparison.')
@@ -132,9 +143,9 @@ def htmlPage(base, head, rows):
     baseLines, baseCovered = totals(base)
     headLines, headCovered = totals(head)
     cells = ''.join(
-        f'<tr><td>{html.escape(source)}</td><td>{before}</td><td>{after}</td>'
-        f'<td>{" ".join(filter(None, [signed(delta), status]))}</td></tr>\n'
-        for source, before, after, delta, status in rows)
+        f'<tr><td>{html.escape(row.source)}</td><td>{row.before}</td><td>{row.after}</td>'
+        f'<td>{" ".join(filter(None, [signed(row.delta), row.status]))}</td></tr>\n'
+        for row in rows)
     return f'''<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Coverage compared to master</title>
 <style>body {{ font-family: sans-serif; }} td, th {{ padding: 2px 12px; text-align: right; }}
@@ -154,7 +165,8 @@ def main():
     parser.add_argument('head', help='coverage.lcov to compare with it')
     parser.add_argument('--html', help='also write the comparison of every changed file to this file')
     parser.add_argument('--threshold', type=int, default=1,
-                        help='leave out of the Markdown the files whose covered lines changed by less than this')
+                        help='leave out of the Markdown the files whose code is unchanged and whose covered lines '
+                        'changed by less than this')
     parser.add_argument('--max-rows', type=int, default=30, help='at most this many files in the Markdown')
     parser.add_argument('--oneline', action='store_true', help='print only the change of the totals, as plain text')
     args = parser.parse_args()
