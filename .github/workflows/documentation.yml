@@ -76,15 +76,18 @@ jobs:
               mkdir -p "$2" && cp -r "coverage-$1/html/." "$2/"
           }
 
+          # By conclusion, as the status filter of the API misses some successful runs
+          successful='[.workflow_runs[] | select(.conclusion == "success")]'
+
           # event=push, as a fork's PR from its own master branch has master as head branch too
-          master_run=$(gh api "$runs?branch=master&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
+          master_run=$(gh api "$runs?branch=master&event=push&per_page=100" --jq "$successful | .[0].id // empty")
           add_report "$master_run" build/docs/api/html/coverage || echo "Could not add the coverage report of master"
 
           gh pr list --base master --state open --limit 500 --json number,headRefName,isCrossRepository \
             --jq '.[] | select(.isCrossRepository | not) | "\(.number) \(.headRefName)"' |
             while read -r pr branch; do
-              run_id=$(gh api -X GET "$runs" -f branch="$branch" -f event=pull_request -f status=success -f per_page=100 \
-                --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$REPO\")][0].id // empty")
+              run_id=$(gh api -X GET "$runs" -f branch="$branch" -f event=pull_request -f per_page=100 \
+                --jq "$successful | map(select(.head_repository.full_name == \"$REPO\"))[0].id // empty")
               add_report "$run_id" "build/docs/api/html/coverage/pr-$pr" || echo "Could not add the coverage report of PR $pr"
             done
 

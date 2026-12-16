@@ -79,8 +79,9 @@ jobs:
           REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/coverage/pr-${{ github.event.pull_request.number }}/
         run: |
           # event=push, as a fork's PR from its own master branch has master as head branch too
-          runs="repos/$REPO/actions/workflows/coverage.yml/runs?branch=master&event=push&status=success&per_page=1"
-          first_run='.workflow_runs[0] // empty | "\(.id) \(.head_sha)"'
+          runs="repos/$REPO/actions/workflows/coverage.yml/runs?branch=master&event=push&per_page=100"
+          # By conclusion, as the status filter of the API misses some successful runs
+          first_run='[.workflow_runs[] | select(.conclusion == "success")][0] // empty | "\(.id) \(.head_sha)"'
           # The PR is checked out merged into master: compare with that master commit, or the newest one with a report
           base_sha=$(gh api "repos/$REPO/commits/$GITHUB_SHA" --jq '.parents[0].sha')
           master_run=$(gh api "$runs&head_sha=$base_sha" --jq "$first_run")
