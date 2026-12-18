@@ -64,7 +64,6 @@ class GammaRayConan(ConanFile):
 
     def build(self):
         self.cmake = CMake(self)
-        self.cmake.definitions["WITH_INTERNAL_GRAPHVIZ"] = True
         self.cmake.definitions["GAMMARAY_BUILD_UI"] = self.options.build_ui
         self.cmake.definitions["GAMMARAY_PROBE_ONLY_BUILD"] = self.options.probe_only_build
         self.cmake.definitions["GAMMARAY_CLIENT_ONLY_BUILD"] = self.options.client_only_build

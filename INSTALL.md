@@ -148,11 +148,9 @@ You can still use any cmake flags you want like `CMAKE_DISABLE_FIND_PACKAGE_<PAC
 The KDAB library KDStateMachineEditor is required when building the
 State Machine Viewer plugin (-DGAMMARAY_WITH_KDSME=True).
 
-The code for this library (and its dependencies, most notably graphviz)
-is provided with the source bundle in the 3rdparty folder; alternatively,
-developers can git clone the associated submodule into 3rdparty.
-
-Note that additional tools (like Python) may be required to build graphviz.
+The code for this library is provided with the source bundle in the
+3rdparty folder; alternatively, developers can git clone the associated
+submodule into 3rdparty.
 
 ## Optional Dependencies
 

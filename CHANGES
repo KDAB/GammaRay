@@ -28,6 +28,7 @@ Unreleased
  * Don't time out in in-process mode when remote access is disabled
  * Fix process names with spaces or parentheses in the attach dialog
  * Show QtQuick windows that use Vulkan, Metal or Direct3D in the remote view, including decorations (Qt 6.6 or newer)
+ * Building with KDStateMachineEditor now requires an installed Graphviz
 
 Version 3.4.1
 -------------
