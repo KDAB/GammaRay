@@ -46,7 +46,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt update -qq
-          sudo apt install -y gdb libwayland-dev wayland-protocols
+          sudo apt install -y gdb libwayland-dev wayland-protocols libgraphviz-dev
 
       - name: Configure project
         run: >

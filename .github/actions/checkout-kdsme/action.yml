@@ -4,8 +4,8 @@
 
 name: Checkout KDStateMachineEditor
 description: >
-  Checks out the KDStateMachineEditor submodule with its graphviz submodule, from a cache when the
-  same revision was checked out before. Run it after actions/checkout.
+  Checks out the KDStateMachineEditor submodule, from a cache when the same revision was checked out
+  before. Run it after actions/checkout.
 
 runs:
   using: composite
@@ -25,11 +25,7 @@ runs:
           .git/modules/3rdparty/KDStateMachineEditor
         key: kdsme-${{ runner.os }}-${{ steps.revision.outputs.sha }}
 
-    # graphviz's own submodules are only needed to build it on Windows
     - name: Checkout KDStateMachineEditor
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
-      run: |
-        git submodule update --init --depth 1 3rdparty/KDStateMachineEditor
-        git -C 3rdparty/KDStateMachineEditor submodule update --init --depth 1 \
-          ${{ runner.os == 'Windows' && '--recursive' || '' }} 3rdparty/graphviz
+      run: git submodule update --init --depth 1 3rdparty/KDStateMachineEditor
