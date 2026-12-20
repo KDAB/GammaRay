@@ -6,7 +6,7 @@
 
     "Description": "Fast compression algorithm.",
     "Homepage": "https://github.com/lz4/lz4",
-    "Version": "1.10.0",
+    "Version": "1.11.1",
 
     "License": "BSD 2-clause License",
     "LicenseId": "BSD-2-Clause",
