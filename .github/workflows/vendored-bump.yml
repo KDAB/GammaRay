@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 Klarälvdalens Datakonsult AB, a KDAB Group company <info@kdab.com>
+#
+# SPDX-License-Identifier: MIT
+
+on:
+  workflow_dispatch:
+    inputs:
+      lz4_tag:
+        description: "LZ4 tag to update to, e.g. v1.11.1. Empty: latest release"
+        required: false
+        default: ""
+
+name: update vendored code
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  lz4:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+
+      - name: Configure Git committer
+        run: |
+          git config --global user.name "KDAB GitHub Actions"
+          git config --global user.email "gh@kdab"
+
+      - name: Update LZ4 and open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.lz4_tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view --repo lz4/lz4 --json tagName --jq .tagName)
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::Not an LZ4 release tag: $TAG"
+            exit 1
+          fi
+          version=${TAG#v}
+          current=$(jq -r .Version 3rdparty/lz4/qt_attribution.json)
+          if [ "$version" = "$current" ]; then
+            echo "::notice::LZ4 is already at $current"
+            exit 0
+          fi
+
+          branch="update-lz4-$version"
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "::notice::A pull request for LZ4 $version is already open"
+            exit 0
+          fi
+
+          git -c advice.detachedHead=false clone -q --depth 1 --branch "$TAG" https://github.com/lz4/lz4.git "$RUNNER_TEMP/lz4"
+          # 3rdparty/lz4 holds exactly these files from upstream lib/; LICENSE there is lib's BSD-2-Clause, not the repository root's.
+          cp "$RUNNER_TEMP/lz4/lib/lz4.c" "$RUNNER_TEMP/lz4/lib/lz4.h" "$RUNNER_TEMP/lz4/lib/LICENSE" 3rdparty/lz4/
+          sed -i -E "s/(\"Version\": *\")[^\"]*\"/\1$version\"/" 3rdparty/lz4/qt_attribution.json
+          test "$(jq -r .Version 3rdparty/lz4/qt_attribution.json)" = "$version"
+
+          git switch -c "$branch"
+          git add 3rdparty/lz4
+          git commit -m "Update LZ4 to $TAG"
+          git push --force origin "$branch"
+          gh pr create --head "$branch" --title "Update LZ4 to $TAG" --body "$(cat <<EOF
+          Updates the copy in \`3rdparty/lz4\` from $current to $version: \`lz4.c\`, \`lz4.h\` and \`LICENSE\` from upstream \`lib/\` at [$TAG](https://github.com/lz4/lz4/releases/tag/$TAG), and the version in \`qt_attribution.json\`.
+
+          Before merging:
+          - [ ] read the upstream release notes for API or behaviour changes
+          - [ ] check the copyright years in \`qt_attribution.json\` and \`REUSE.toml\`
+          - [ ] add an entry to \`CHANGES\`
+          EOF
+          )"
