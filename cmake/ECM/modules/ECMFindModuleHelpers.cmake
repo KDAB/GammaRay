@@ -103,6 +103,8 @@ The following variables will be set:
 Since pre-1.0.0.
 #]=======================================================================]
 
+cmake_policy(VERSION 3.16)
+
 macro(ecm_find_package_version_check module_name)
     if(CMAKE_VERSION VERSION_LESS 3.16.0)
         message(FATAL_ERROR "CMake 3.16.0 is required by Find${module_name}.cmake")
@@ -225,8 +227,6 @@ macro(ecm_find_package_handle_library_components module_name)
 
         set(FPHSA_NAME_MISMATCHED 1)
         find_package_handle_standard_args(${module_name}_${ecm_fpwc_comp}
-            FOUND_VAR
-                ${module_name}_${ecm_fpwc_comp}_FOUND
             REQUIRED_VARS
                 ${module_name}_${ecm_fpwc_comp}_LIBRARY
                 ${module_name}_${ecm_fpwc_comp}_INCLUDE_DIR
@@ -257,6 +257,11 @@ macro(ecm_find_package_handle_library_components module_name)
                     INTERFACE_INCLUDE_DIRECTORIES "${${module_name}_${ecm_fpwc_comp}_INCLUDE_DIR}"
                     INTERFACE_LINK_LIBRARIES "${ecm_fpwc_dep_targets}"
                 )
+                if("${${module_name}_${ecm_fpwc_comp}_LIBRARY}" MATCHES "\\${CMAKE_STATIC_LIBRARY_SUFFIX}$")
+                    set_target_properties(${module_name}::${ecm_fpwc_comp} PROPERTIES
+                        INTERFACE_LINK_LIBRARIES "${PKG_${module_name}_${ecm_fpwc_comp}_LINK_LIBRARIES}"
+                    )
+                endif()
             endif()
             list(APPEND ${module_name}_TARGETS
                         "${module_name}::${ecm_fpwc_comp}")
