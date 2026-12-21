@@ -526,13 +526,10 @@ if(Qt6Gui_VERSION VERSION_GREATER_EQUAL "6.10.0")
     find_package(Qt6GuiPrivate NO_MODULE)
 endif()
 
-# these need to included after the last Qt-related find_package() call
-include(ECMQt5ToQt6Porting)
-
 if(APPLE)
     cmake_host_system_information(RESULT MACOS_RELEASE QUERY OS_RELEASE)
     message(STATUS "MACOS_RELEASE: ${MACOS_RELEASE}")
-    message(STATUS "QtQuick_VERSION: ${QtQuick_VERSION}")
+    message(STATUS "Qt6Quick_VERSION: ${Qt6Quick_VERSION}")
 endif()
 
 add_flag_if_supported(-Wzero-as-null-pointer-constant ZERO_AS_NULL_POINTER_CONSTANT)
@@ -541,15 +538,15 @@ if(GAMMARAY_BUILD_UI) # widgets are required for the UI
     find_package(Qt${QT_VERSION_MAJOR} NO_MODULE REQUIRED COMPONENTS Widgets)
 endif()
 
-set(HAVE_QT_CONCURRENT ${QtConcurrent_FOUND})
-set(HAVE_QT_WIDGETS ${QtWidgets_FOUND})
-set(HAVE_QT_SVG ${QtSvg_FOUND})
-set(HAVE_QT_SCXML ${QtScxml_FOUND})
-set(HAVE_QT_DESIGNER ${QtDesigner_FOUND})
+set(HAVE_QT_CONCURRENT ${Qt6Concurrent_FOUND})
+set(HAVE_QT_WIDGETS ${Qt6Widgets_FOUND})
+set(HAVE_QT_SVG ${Qt6Svg_FOUND})
+set(HAVE_QT_SCXML ${Qt6Scxml_FOUND})
+set(HAVE_QT_DESIGNER ${Qt6Designer_FOUND})
 
-if(TARGET Qt${QtGui_VERSION_MAJOR}::Gui)
+if(TARGET Qt6::Gui)
     cmake_push_check_state()
-    set(CMAKE_REQUIRED_LIBRARIES Qt${QtGui_VERSION_MAJOR}::Gui)
+    set(CMAKE_REQUIRED_LIBRARIES Qt6::Gui)
     check_cxx_symbol_exists(QT_NO_OPENGL "QOpenGLContext" QT_NO_OPENGL)
     cmake_pop_check_state()
 endif()
@@ -654,14 +651,14 @@ set_package_properties(
     PURPOSE "Validate QML code."
 )
 
-find_package(KF${QtCore_VERSION_MAJOR}SyntaxHighlighting 6.0 NO_MODULE QUIET)
+find_package(KF6SyntaxHighlighting 6.0 NO_MODULE QUIET)
 set_package_properties(
-    KF${QtCore_VERSION_MAJOR}SyntaxHighlighting PROPERTIES
+    KF6SyntaxHighlighting PROPERTIES
     TYPE RECOMMENDED
     URL "https://www.kde.org/"
     PURPOSE "Syntax highlighting for code editor."
 )
-if(TARGET KF${QtCore_VERSION_MAJOR}::SyntaxHighlighting)
+if(TARGET KF6::SyntaxHighlighting)
     set(HAVE_SYNTAX_HIGHLIGHTING TRUE)
 endif()
 
@@ -877,7 +874,7 @@ if(BUILD_TESTING
     add_subdirectory(tests)
 endif()
 add_subdirectory(plugins)
-if(QtLinguistTools_FOUND)
+if(Qt6LinguistTools_FOUND)
     add_subdirectory(translations)
 endif()
 if(GAMMARAY_MULTI_BUILD)

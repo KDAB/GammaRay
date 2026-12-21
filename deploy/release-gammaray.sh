@@ -46,7 +46,7 @@ SYNCECM() {
     exit 1
   fi
   cd "$TOP/cmake/$1/modules"
-  whiteList="(ECMQt5ToQt6Porting.cmake)" #removed since kf6
+  whiteList=""
   for m in *.cmake; do
     if [ -n "$whiteList" ]; then
       if [[ $m =~ $whiteList ]]; then

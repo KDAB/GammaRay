@@ -7,9 +7,9 @@
 # Contact KDAB at <info@kdab.com> for commercial licensing options.
 #
 
-find_package(KF${QtCore_VERSION_MAJOR}CoreAddons NO_MODULE QUIET)
+find_package(KF6CoreAddons NO_MODULE QUIET)
 set_package_properties(
-    KF${QtCore_VERSION_MAJOR}CoreAddons PROPERTIES
+    KF6CoreAddons PROPERTIES
     TYPE OPTIONAL
     DESCRIPTION "KDE KCoreAddons Framework"
     URL "https://www.kde.org/"
@@ -18,7 +18,7 @@ set_package_properties(
 
 # probe part
 if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
-    if(TARGET KF${QtCore_VERSION_MAJOR}::CoreAddons)
+    if(TARGET KF6::CoreAddons)
         set(gammaray_kjob_plugin_srcs kjobmodel.cpp kjobmodel.h kjobtracker.cpp kjobtracker.h)
 
         gammaray_add_plugin(
@@ -29,7 +29,7 @@ if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
             ${gammaray_kjob_plugin_srcs}
         )
 
-        target_link_libraries(gammaray_kjobtracker_plugin gammaray_core KF${QtCore_VERSION_MAJOR}::CoreAddons Qt::Gui)
+        target_link_libraries(gammaray_kjobtracker_plugin gammaray_core KF6::CoreAddons Qt::Gui)
     endif()
 endif()
 

@@ -67,7 +67,7 @@ if(GAMMARAY_BUILD_UI
     )
 
     # FIXME: make it work with Qt 6.5+
-    if(NOT QtCore_VERSION VERSION_GREATER_EQUAL 6.5)
+    if(NOT Qt6Core_VERSION VERSION_GREATER_EQUAL 6.5)
         qml_lint(mapview.qml)
     endif()
 

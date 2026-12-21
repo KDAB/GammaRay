@@ -29,7 +29,7 @@
 # will create the 7z packages for all added targets.
 
 get_filename_component(PACKAGE_PREFIX ${QT_INSTALL_PREFIX} NAME)
-set(INSTALL_PATH "${CMAKE_BINARY_DIR}/install/${QtCore_VERSION}/${PACKAGE_PREFIX}")
+set(INSTALL_PATH "${CMAKE_BINARY_DIR}/install/${Qt6Core_VERSION}/${PACKAGE_PREFIX}")
 set(PACKAGE_PATH "${CMAKE_BINARY_DIR}/install/")
 
 add_custom_target(packages COMMENT "Top-level target for generating the individual packages")
@@ -45,7 +45,7 @@ macro(
     installTarget
     type
 )
-    set(PACKAGE_LIB_FILE "${CMAKE_BINARY_DIR}/${packageName}-${type}-${QtCore_VERSION}-${PACKAGE_PREFIX}.7z")
+    set(PACKAGE_LIB_FILE "${CMAKE_BINARY_DIR}/${packageName}-${type}-${Qt6Core_VERSION}-${PACKAGE_PREFIX}.7z")
     set(PACKAGE_TARGET "${type}_package")
     add_custom_target(
         ${PACKAGE_TARGET}
