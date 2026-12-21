@@ -26,13 +26,13 @@ add_library(
 set_target_properties(test_helpers_obj PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_features(test_helpers_obj PUBLIC ${GAMMARAY_REQUIRED_CXX_FEATURES})
 target_compile_definitions(
-    test_helpers_obj PRIVATE $<TARGET_PROPERTY:Qt${QtCore_VERSION_MAJOR}::Core,INTERFACE_COMPILE_DEFINITIONS>
-                             $<TARGET_PROPERTY:Qt${QtTest_VERSION_MAJOR}::Test,INTERFACE_COMPILE_DEFINITIONS>
+    test_helpers_obj PRIVATE $<TARGET_PROPERTY:Qt6::Core,INTERFACE_COMPILE_DEFINITIONS>
+                             $<TARGET_PROPERTY:Qt6::Test,INTERFACE_COMPILE_DEFINITIONS>
 ) # for -DQT_NAMESPACE=...
 target_include_directories(
     test_helpers_obj SYSTEM
-    PUBLIC $<TARGET_PROPERTY:Qt${QtCore_VERSION_MAJOR}::Core,INTERFACE_INCLUDE_DIRECTORIES>
-           $<TARGET_PROPERTY:Qt${QtTest_VERSION_MAJOR}::Test,INTERFACE_INCLUDE_DIRECTORIES>
+    PUBLIC $<TARGET_PROPERTY:Qt6::Core,INTERFACE_INCLUDE_DIRECTORIES>
+           $<TARGET_PROPERTY:Qt6::Test,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
 if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
@@ -45,13 +45,12 @@ if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
                                    $<TARGET_PROPERTY:gammaray_common,INTERFACE_INCLUDE_DIRECTORIES>
     )
     target_compile_definitions(
-        base_probe_test_obj PRIVATE $<TARGET_PROPERTY:Qt${QtCore_VERSION_MAJOR}::Core,INTERFACE_COMPILE_DEFINITIONS>
-                                    $<TARGET_PROPERTY:Qt${QtTest_VERSION_MAJOR}::Test,INTERFACE_COMPILE_DEFINITIONS>
+        base_probe_test_obj PRIVATE $<TARGET_PROPERTY:Qt6::Core,INTERFACE_COMPILE_DEFINITIONS>
+                                    $<TARGET_PROPERTY:Qt6::Test,INTERFACE_COMPILE_DEFINITIONS>
     ) # for -DQT_NAMESPACE=...
     target_include_directories(
-        base_probe_test_obj SYSTEM
-        PUBLIC $<TARGET_PROPERTY:Qt${QtCore_VERSION_MAJOR}::Core,INTERFACE_INCLUDE_DIRECTORIES>
-               $<TARGET_PROPERTY:Qt${QtTest_VERSION_MAJOR}::Test,INTERFACE_INCLUDE_DIRECTORIES>
+        base_probe_test_obj SYSTEM PUBLIC $<TARGET_PROPERTY:Qt6::Core,INTERFACE_INCLUDE_DIRECTORIES>
+                                          $<TARGET_PROPERTY:Qt6::Test,INTERFACE_INCLUDE_DIRECTORIES>
     )
 
     if(TARGET Qt::Quick)
@@ -61,16 +60,15 @@ if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
         target_compile_features(base_quick_test_obj PUBLIC ${GAMMARAY_REQUIRED_CXX_FEATURES})
         target_compile_definitions(
             base_quick_test_obj
-            PRIVATE $<TARGET_PROPERTY:Qt${QtCore_VERSION_MAJOR}::Core,INTERFACE_COMPILE_DEFINITIONS>
-                    $<TARGET_PROPERTY:Qt${QtTest_VERSION_MAJOR}::Test,INTERFACE_COMPILE_DEFINITIONS>
-                    $<TARGET_PROPERTY:Qt${QtQuick_VERSION_MAJOR}::Quick,INTERFACE_COMPILE_DEFINITIONS>
+            PRIVATE $<TARGET_PROPERTY:Qt6::Core,INTERFACE_COMPILE_DEFINITIONS>
+                    $<TARGET_PROPERTY:Qt6::Test,INTERFACE_COMPILE_DEFINITIONS>
+                    $<TARGET_PROPERTY:Qt6::Quick,INTERFACE_COMPILE_DEFINITIONS>
         ) # for -DQT_NAMESPACE=...
         target_include_directories(
             base_quick_test_obj PUBLIC $<TARGET_PROPERTY:base_probe_test_obj,INTERFACE_INCLUDE_DIRECTORIES>
         )
         target_include_directories(
-            base_quick_test_obj SYSTEM
-            PUBLIC $<TARGET_PROPERTY:Qt${QtQuick_VERSION_MAJOR}::Quick,INTERFACE_INCLUDE_DIRECTORIES>
+            base_quick_test_obj SYSTEM PUBLIC $<TARGET_PROPERTY:Qt6::Quick,INTERFACE_INCLUDE_DIRECTORIES>
         )
     endif()
 endif()
