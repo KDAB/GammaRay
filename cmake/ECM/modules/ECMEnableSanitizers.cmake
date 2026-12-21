@@ -15,6 +15,7 @@ The following sanitizers are supported:
 - Thread Sanitizer
 - Leak Sanitizer
 - Undefined Behaviour Sanitizer
+- Realtime Sanitizer
 
 All of them are implemented in Clang, depending on your version, and
 there is an work in progress in GCC, where some of them are currently
@@ -45,9 +46,10 @@ The options are:
 - leak
 - undefined
 - fuzzer
+- realtime
 
-The sanitizers "address", "memory" and "thread" are mutually exclusive.  You
-cannot enable two of them in the same build.
+The sanitizers "address", "memory", "thread" and "realtime" are mutually
+exclusive.  You cannot enable two of them in the same build.
 
 "leak" requires the  "address" sanitizer.
 
@@ -73,6 +75,8 @@ This is an example of usage::
 
 Since 1.3.0.
 #]=======================================================================]
+
+cmake_policy(VERSION 3.16)
 
 # MACRO check_compiler_version
 #-----------------------------
@@ -117,6 +121,16 @@ macro (enable_sanitizer_flags sanitize_option)
             set(XSAN_COMPILE_FLAGS "-fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls")
             set(XSAN_LINKER_FLAGS "asan")
         endif()
+        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+            # fixes "note: variable tracking size limit exceeded with
+            # -fvar-tracking-assignments, retrying without" (which is
+            # another way of saying "I'll go ahead and compile this
+            # thing _twice_") by making it unlimited
+            # Reference:
+            #  https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html
+            #  -> max-vartrack-size
+            string(APPEND XSAN_COMPILE_FLAGS " --param=max-vartrack-size=0")
+        endif ()
     elseif (${sanitize_option} MATCHES "thread")
         check_compiler_version("4.8" "3.1" "99.99")
         set(XSAN_COMPILE_FLAGS "-fsanitize=thread")
@@ -134,6 +148,9 @@ macro (enable_sanitizer_flags sanitize_option)
     elseif (${sanitize_option} MATCHES "fuzzer")
         check_compiler_version("99.99" "6.0" "99.99")
         set(XSAN_COMPILE_FLAGS "-fsanitize=fuzzer")
+    elseif (${sanitize_option} MATCHES "realtime")
+        check_compiler_version("99.99" "20.0" "99.99")
+        set(XSAN_COMPILE_FLAGS "-fsanitize=realtime")
     else ()
         message(FATAL_ERROR "Compiler sanitizer option \"${sanitize_option}\" not supported.")
     endif ()
@@ -156,8 +173,8 @@ if (ECM_ENABLE_SANITIZERS)
               link_libraries(${XSAN_LINKER_FLAGS})
             endif()
             if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-                string(REPLACE "-Wl,--no-undefined" "" CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS}")
-                string(REPLACE "-Wl,--no-undefined" "" CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS}")
+                string(REPLACE "-Wl,--no-undefined " "" CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ")
+                string(REPLACE "-Wl,--no-undefined " "" CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} ")
             endif ()
         endforeach()
     else()
