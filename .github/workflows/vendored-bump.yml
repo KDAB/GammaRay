@@ -5,8 +5,14 @@
 on:
   workflow_dispatch:
     inputs:
-      lz4_tag:
-        description: "LZ4 tag to update to, e.g. v1.11.1. Empty: latest release"
+      dependency:
+        type: choice
+        description: "Vendored code to update"
+        options:
+          - lz4
+          - ECM
+      tag:
+        description: "Tag to update to, e.g. v1.11.1 for LZ4 or v6.33.0 for ECM. Empty: latest release"
         required: false
         default: ""
 
@@ -18,6 +24,7 @@ permissions:
 
 jobs:
   lz4:
+    if: inputs.dependency == 'lz4'
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout sources
@@ -31,7 +38,7 @@ jobs:
       - name: Update LZ4 and open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.lz4_tag }}
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           if [ -z "$TAG" ]; then
@@ -73,3 +80,29 @@ jobs:
           - [ ] add an entry to \`CHANGES\`
           EOF
           )"
+
+  ecm:
+    if: inputs.dependency == 'ECM'
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+
+      - name: Checkout ci-release-tools
+        run: git clone https://github.com/KDABLabs/ci-release-tools.git
+
+      - name: Configure Git committer
+        run: |
+          git config --global user.name "KDAB GitHub Actions"
+          git config --global user.email "gh@kdab"
+
+      - name: Print current and available versions
+        run: python3 ./ci-release-tools/src/update_dependencies.py --print-dependency-versions --proj-name GammaRay --repo-path .
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Update cmake/ECM and open a pull request
+        run: python3 ./ci-release-tools/src/update_dependencies.py --update-dependency ECM --proj-name GammaRay --repo-path . --owner ${{ github.repository_owner }} ${TAG:+--sha1 "$TAG"}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
