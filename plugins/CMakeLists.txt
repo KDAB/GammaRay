@@ -44,12 +44,6 @@ if(TARGET Qt::Widgets)
     add_subdirectory(styleinspector)
 endif()
 
-# just checking whether Qt5::ScriptTools is found should be enough, but it isn't.
-# thus check both that Qt5::Script & Qt5::ScriptTools are found to fix https://github.com/KDAB/GammaRay/issues/492
-if((Qt5Script_FOUND AND Qt5ScriptTools_FOUND) OR (Qt5Script_FOUND AND Qt5ScriptTools_FOUND))
-    add_subdirectory(scriptenginedebugger)
-endif()
-
 if(TARGET Qt::Qml)
     add_subdirectory(qmlsupport)
 endif()
