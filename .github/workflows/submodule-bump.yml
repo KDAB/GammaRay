@@ -11,6 +11,7 @@ on:
         options:
           - "Only print current and available versions"
           - KDStateMachineEditor
+          - ECM
 
 name: bump submodules
 jobs:
