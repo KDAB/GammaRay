@@ -28,12 +28,12 @@ repos:
   rev: v4.0.2
   hooks:
   - id: pylint
-    exclude: ^(.cmake-format.py|conan/.*/conanfile.py)
+    exclude: ^.cmake-format.py
 - repo: https://github.com/hhatto/autopep8
   rev: v2.3.2
   hooks:
   - id: autopep8
-    exclude: ^(.cmake-format.py|conan/.*/conanfile.py)
+    exclude: ^.cmake-format.py
 - repo: https://github.com/codespell-project/codespell
   rev: v2.4.1
   hooks:

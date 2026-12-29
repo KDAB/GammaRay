@@ -135,8 +135,6 @@ fi
 #TODO
 ### Auto-update homebrew files
 #TODO
-### Auto-update conan files
-#TODO
 
 # Update doxyfile
 #CI uses 1.12.0 at this time
