@@ -562,6 +562,17 @@ if(NOT GAMMARAY_CLIENT_ONLY_BUILD)
             )
         endif()
 
+        if(TARGET Qt::QuickWidgets)
+            gammaray_add_quick_test(quicksoftwaregrabbertest quicksoftwaregrabbertest.cpp quickinspectortest.qrc)
+            target_link_libraries(
+                quicksoftwaregrabbertest
+                gammaray_core
+                gammaray_quickinspector_shared
+                Qt::Quick
+                Qt::QuickWidgets
+            )
+        endif()
+
         # The QRhi screen grabber. Needs a GPU; the tests skip themselves when Qt Quick doesn't use QRhi,
         # e.g. with QT_QUICK_BACKEND=software as on the Linux CI.
         if(Qt6Core_VERSION VERSION_GREATER_EQUAL "6.6.0" AND TARGET Qt::QuickWidgets)
