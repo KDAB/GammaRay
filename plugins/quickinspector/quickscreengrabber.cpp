@@ -23,7 +23,7 @@
 #include <QQuickWindow>
 #include <QQuickRenderControl>
 
-#ifndef QT_NO_OPENGL
+#if !defined(QT_NO_OPENGL) && QT_VERSION < QT_VERSION_CHECK(6, 6, 0)
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
 #include <QOpenGLPaintDevice>
@@ -159,30 +159,6 @@ static QQuickItem *toplevelItem(QQuickItem *item)
     return item->window()->contentItem();
 }
 
-static QPointF itemPos(QQuickItem *item)
-{
-    Q_ASSERT(item);
-    return { item->x(), item->y() };
-}
-
-static QSizeF itemSize(QQuickItem *item)
-{
-    Q_ASSERT(item);
-    QSizeF size = QSizeF(item->width(), item->height());
-
-    // Fallback to children rect if needed
-    if (size.isNull()) {
-        size = item->childrenRect().size();
-    }
-
-    return size;
-}
-
-static QRectF itemGeometry(QQuickItem *item)
-{
-    return QRectF(itemPos(item), itemSize(item));
-}
-
 static bool itemIsLayout(QQuickItem *item)
 {
     Q_ASSERT(item);
@@ -197,29 +173,9 @@ ItemOrLayoutFacade::ItemOrLayoutFacade(QQuickItem *item)
 {
 }
 
-QQuickItem *ItemOrLayoutFacade::layout() const
-{
-    return isLayout() ? asLayout() : asItem();
-}
-
 QQuickItem *ItemOrLayoutFacade::item() const
 {
     return isLayout() ? asLayout()->parentItem() : asItem();
-}
-
-QRectF ItemOrLayoutFacade::geometry() const
-{
-    return itemGeometry(isLayout() ? asLayout() : asItem());
-}
-
-bool ItemOrLayoutFacade::isVisible() const
-{
-    return item() ? item()->isVisible() : false;
-}
-
-QPointF ItemOrLayoutFacade::pos() const
-{
-    return isLayout() ? itemGeometry(asLayout()).topLeft() : QPoint(0, 0);
 }
 
 bool ItemOrLayoutFacade::isLayout() const
@@ -237,7 +193,7 @@ std::unique_ptr<AbstractScreenGrabber> AbstractScreenGrabber::get(QQuickWindow *
 #endif
 
     switch (graphicsApiFor(window)) {
-#ifndef QT_NO_OPENGL
+#if !defined(QT_NO_OPENGL) && QT_VERSION < QT_VERSION_CHECK(6, 6, 0)
     case RenderInfo::OpenGL:
         return std::make_unique<OpenGLScreenGrabber>(window);
 #endif
@@ -279,11 +235,6 @@ GammaRay::AbstractScreenGrabber::~AbstractScreenGrabber()
         m_window->removeEventFilter(this);
 }
 
-QQuickWindow *AbstractScreenGrabber::window() const
-{
-    return m_window;
-}
-
 QuickDecorationsSettings AbstractScreenGrabber::settings() const
 {
     return m_settings;
@@ -295,11 +246,6 @@ void AbstractScreenGrabber::setSettings(const QuickDecorationsSettings &settings
         return;
     m_settings = settings;
     updateOverlay();
-}
-
-bool AbstractScreenGrabber::decorationsEnabled() const
-{
-    return m_decorationsEnabled;
 }
 
 void AbstractScreenGrabber::setDecorationsEnabled(bool enabled)
@@ -589,7 +535,7 @@ void AbstractScreenGrabber::disconnectTopItemChanges(QQuickItem *item) const
     disconnect(item, &QQuickItem::heightChanged, this, &AbstractScreenGrabber::updateOverlay);
 }
 
-#ifndef QT_NO_OPENGL
+#if !defined(QT_NO_OPENGL) && QT_VERSION < QT_VERSION_CHECK(6, 6, 0)
 OpenGLScreenGrabber::OpenGLScreenGrabber(QQuickWindow *window)
     : AbstractScreenGrabber(window)
     , m_isGrabbing(false)
@@ -654,31 +600,10 @@ void OpenGLScreenGrabber::windowAfterRendering()
         // to find the right x,y offsets to extract and show just our quick widget
         const bool isQQuickWidget = qstrcmp(m_window->metaObject()->className(), "QQuickWidgetOffscreenWindow") == 0;
         if (isQQuickWidget) {
-#if QT_VERSION <= QT_VERSION_CHECK(6, 6, 0)
             xOff = m_renderInfo.windowPosition.x();
             const auto windowBottom = (m_renderInfo.windowPosition.y() + m_renderInfo.windowSize.height());
             const auto viewportHeight = viewport[3];
             yOff = viewportHeight - windowBottom;
-#else
-            const auto rc = QQuickWindowPrivate::get(m_window)->renderControl;
-            QPoint offset;
-            rc->renderWindow(&offset);
-
-            // If we are rendering into a window, we need to take into account the space between us and the bottom of the window (if any)
-            const auto renderWindow = rc->renderWindowFor(m_window);
-            if (renderWindow != nullptr) {
-                yOff = renderWindow->height() - m_renderInfo.windowSize.height() - offset.y();
-            }
-            xOff = offset.x();
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-            yOff = static_cast<int>(std::floor(yOff * m_renderInfo.dpr));
-            xOff = static_cast<int>(std::floor(xOff * m_renderInfo.dpr));
-#else
-            const auto viewportHeight = viewport[3];
-            const auto windowBottom = m_renderInfo.windowSize.height();
-            yOff = viewportHeight - windowBottom - offset.y();
-#endif
-#endif
         }
 
         // readout parameters
