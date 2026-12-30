@@ -47,15 +47,8 @@ public:
     ItemOrLayoutFacade() = default;
     ItemOrLayoutFacade(QQuickItem *item); // krazy:exclude=explicit
 
-    /// Get either the layout of the widget or the this-pointer
-    QQuickItem *layout() const;
-
     /// Get either the parent widget of the layout or the this-pointer
     QQuickItem *item() const;
-
-    QRectF geometry() const;
-    bool isVisible() const;
-    QPointF pos() const;
 
     inline bool isNull() const
     {
@@ -150,12 +143,9 @@ public:
      */
     static std::unique_ptr<AbstractScreenGrabber> get(QQuickWindow *window);
 
-    QQuickWindow *window() const;
-
     QuickDecorationsSettings settings() const;
     void setSettings(const QuickDecorationsSettings &settings);
 
-    bool decorationsEnabled() const;
     void setDecorationsEnabled(bool enabled);
 
     /**
@@ -204,7 +194,7 @@ protected:
     RenderInfo m_renderInfo;
 };
 
-#ifndef QT_NO_OPENGL
+#if !defined(QT_NO_OPENGL) && QT_VERSION < QT_VERSION_CHECK(6, 6, 0)
 class OpenGLScreenGrabber : public AbstractScreenGrabber
 {
     Q_OBJECT
