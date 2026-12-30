@@ -36,7 +36,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt update -qq
-          sudo apt install -y clang llvm gdb
+          sudo apt install -y clang llvm gdb xvfb libgl1-mesa-dri
 
       - name: Install ninja-build tool (must be after Qt due PATH changes)
         uses: turtlesec-no/get-ninja@main
@@ -45,8 +45,8 @@ jobs:
         run: |
           # allow gdb to attach
           echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
-          echo "QT_QPA_PLATFORM=offscreen" >> $GITHUB_ENV
-          echo "QT_QUICK_BACKEND=software" >> $GITHUB_ENV
+          echo "QT_QPA_PLATFORM=xcb" >> $GITHUB_ENV
+          echo "LIBGL_ALWAYS_SOFTWARE=1" >> $GITHUB_ENV
 
       - name: Configure project
         run: cmake --preset dev-cov
@@ -58,8 +58,8 @@ jobs:
       - name: Run tests and generate coverage
         continue-on-error: true
         run: >
-          ./tests/coverage.sh ./build-dev-cov
-          --exclude-regex "quickmaterialtest|quickinspectortest|quickinspectortest2"
+          xvfb-run -a -s "-screen 0 1280x1024x24" ./tests/coverage.sh ./build-dev-cov
+          --exclude-regex "quickrhigrabbertest-vulkan"
 
       - name: Summary
         if: always()
