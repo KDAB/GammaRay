@@ -17,6 +17,7 @@
 #include <plugins/quickinspector/quickinspectorinterface.h>
 #include <core/problemcollector.h>
 #include <common/objectbroker.h>
+#include <common/objectmodel.h>
 #include <common/remoteviewinterface.h>
 #include <common/remoteviewframe.h>
 #include <core/propertydata.h>
@@ -30,6 +31,8 @@
 
 #include <QQuickItem>
 #include <private/qquickitem_p.h>
+
+#include <algorithm>
 
 using namespace GammaRay;
 using namespace TestHelpers;
@@ -132,6 +135,27 @@ private slots:
         QTest::qWait(20);
         QTest::keyClick(view(), Qt::Key_Right);
         QTest::qWait(20);
+    }
+
+    void testModelsReparentIntoSibling()
+    {
+        QVERIFY(showSource(QStringLiteral("qrc:/manual/rotationinvariant.qml")));
+        auto proxy = qobject_cast<QSortFilterProxyModel *>(itemModel);
+        QVERIFY(proxy);
+        const int itemCount = compareWithSource(proxy);
+        QVERIFY(itemCount > 0);
+
+        // The model sorts siblings by address: removing the first one moves up the row of the last one.
+        auto siblings = view()->rootObject()->childItems();
+        QVERIFY(siblings.size() > 1);
+        std::sort(siblings.begin(), siblings.end());
+        siblings.first()->setParentItem(siblings.last());
+
+        QCOMPARE(compareWithSource(proxy), itemCount);
+        const auto matches = proxy->match(proxy->index(0, 0), ObjectModel::ObjectRole, QVariant::fromValue<QObject *>(siblings.first()),
+                                          1, Qt::MatchExactly | Qt::MatchRecursive);
+        QCOMPARE(matches.size(), 1);
+        QCOMPARE(matches.first().parent().data(ObjectModel::ObjectRole).value<QObject *>(), siblings.last());
     }
 
     void testModelsCreateDestroy()
